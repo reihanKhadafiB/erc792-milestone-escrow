@@ -1,10 +1,8 @@
-'npx hardhat clean' running (wd: /home/reihankhadafi/Codingan/escrow/blockchain)
-'npx hardhat clean --global' running (wd: /home/reihankhadafi/Codingan/escrow/blockchain)
-Problem executing hardhat: WARNING: You are currently using Node.js v20.20.2, which is not supported by Hardhat. This can lead to unexpected behavior. See https://v2.hardhat.org/nodejs-versions
-◇ injected env (0) from .env
-◇ injected env (0) from .env
+Slither static analysis report (generated with the current source and compiled artifacts).
+Command: .venv-slither/bin/slither . --hardhat-ignore-compile
+Analyzed: 9 contracts, 102 detectors; 65 findings reported.
+The reentrancy-eth finding in MilestoneEscrow.fundDisputeDefense remains because the ERC-792 dispute ID is returned by an external call before it can be stored. The function is guarded with OpenZeppelin nonReentrant, and the test suite attempts a cross-dispute callback during this call; the callback fails and both milestones remain Disputed. Review this finding rather than treating the static warning as proof of exploitability or as fully eliminated.
 
-'npx hardhat compile --force' running (wd: /home/reihankhadafi/Codingan/escrow/blockchain)
 INFO:Detectors:
 Detector: reentrancy-eth
 Reentrancy in MilestoneEscrow.fundDisputeDefense(uint256,uint256) (contracts/MilestoneEscrow.sol#327-360):
@@ -28,6 +26,22 @@ Reentrancy in MilestoneEscrow.fundDisputeDefense(uint256,uint256) (contracts/Mil
 	State variables written after the call(s):
 	- disputeToMilestone[address(p.arbitrator)][disputeId] = DisputeRef({projectId:_projectId,milestoneId:_milestoneId,exists:true}) (contracts/MilestoneEscrow.sol#353-357)
 Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#reentrancy-vulnerabilities-3
+INFO:Detectors:
+Detector: reentrancy-benign
+Reentrancy in MockArbitrator.createDispute(uint256,bytes) (contracts/MockArbitrator.sol#54-79):
+	External calls:
+	- (succeeded,None) = msg.sender.call(abi.encodeCall(IArbitrable.rule,(callbackDisputeId,callbackRuling))) (contracts/MockArbitrator.sol#73-75)
+	State variables written after the call(s):
+	- callbackSucceeded = succeeded (contracts/MockArbitrator.sol#76)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#reentrancy-vulnerabilities-3
+INFO:Detectors:
+Detector: reentrancy-events
+Reentrancy in MockArbitrator.createDispute(uint256,bytes) (contracts/MockArbitrator.sol#54-79):
+	External calls:
+	- (succeeded,None) = msg.sender.call(abi.encodeCall(IArbitrable.rule,(callbackDisputeId,callbackRuling))) (contracts/MockArbitrator.sol#73-75)
+	Event emitted after the call(s):
+	- RuleCallbackAttempted(callbackDisputeId,succeeded) (contracts/MockArbitrator.sol#77)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#reentrancy-vulnerabilities-4
 INFO:Detectors:
 Detector: timestamp
 MilestoneEscrow.createProject(address,IArbitrator,bytes,MilestoneEscrow.MilestoneInput[]) (contracts/MilestoneEscrow.sol#134-178) uses timestamp for comparisons
@@ -120,8 +134,15 @@ INFO:Detectors:
 Detector: low-level-calls
 Low level call in MilestoneEscrow._safeTransfer(address,uint256) (contracts/MilestoneEscrow.sol#434-437):
 	- (ok,None) = _to.call{value: _value}() (contracts/MilestoneEscrow.sol#435)
-Low level call in MockArbitrator.withdrawFees() (contracts/MockArbitrator.sol#111-116):
-	- (ok,None) = owner.call{value: balance}() (contracts/MockArbitrator.sol#114)
+Low level call in MockArbitrator.withdrawFees() (contracts/MockArbitrator.sol#98-102):
+	- (ok,None) = owner.call{value: balance}() (contracts/MockArbitrator.sol#100-101)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+INFO:Detectors:
+Detector: low-level-calls
+Low level call in MockArbitrator.createDispute(uint256,bytes) (contracts/MockArbitrator.sol#54-79):
+	- (succeeded,None) = msg.sender.call(abi.encodeCall(IArbitrable.rule,(callbackDisputeId,callbackRuling))) (contracts/MockArbitrator.sol#73-75)
+Low level call in MockArbitrator.withdrawFees() (contracts/MockArbitrator.sol#146-151):
+	- (ok,None) = owner.call{value: balance}() (contracts/MockArbitrator.sol#149)
 Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
 INFO:Detectors:
 Detector: naming-convention
@@ -151,10 +172,17 @@ Parameter MilestoneEscrow.claimDisputeDefault(uint256,uint256)._projectId (contr
 Parameter MilestoneEscrow.claimDisputeDefault(uint256,uint256)._milestoneId (contracts/MilestoneEscrow.sol#365) is not in mixedCase
 Parameter MilestoneEscrow.rule(uint256,uint256)._disputeID (contracts/MilestoneEscrow.sol#386) is not in mixedCase
 Parameter MilestoneEscrow.rule(uint256,uint256)._ruling (contracts/MilestoneEscrow.sol#386) is not in mixedCase
-Parameter MockArbitrator.createDispute(uint256,bytes)._choices (contracts/MockArbitrator.sol#34) is not in mixedCase
+Parameter MockArbitrator.createDispute(uint256,bytes)._choices (contracts/MockArbitrator.sol#30) is not in mixedCase
 Parameter MockArbitrator.giveRuling(uint256,uint256)._disputeID (contracts/MockArbitrator.sol#58) is not in mixedCase
-Parameter MockArbitrator.giveRuling(uint256,uint256)._ruling (contracts/MockArbitrator.sol#58) is not in mixedCase
-Parameter MockArbitrator.disputeStatus(uint256)._disputeID (contracts/MockArbitrator.sol#96) is not in mixedCase
-Parameter MockArbitrator.currentRuling(uint256)._disputeID (contracts/MockArbitrator.sol#106) is not in mixedCase
+Parameter MockArbitrator.giveRuling(uint256,uint256)._ruling (contracts/MockArbitrator.sol#58-59) is not in mixedCase
+Parameter MockArbitrator.disputeStatus(uint256)._disputeID (contracts/MockArbitrator.sol#86) is not in mixedCase
+Parameter MockArbitrator.currentRuling(uint256)._disputeID (contracts/MockArbitrator.sol#90) is not in mixedCase
 Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#conformance-to-solidity-naming-conventions
-INFO:Slither:. analyzed (6 contracts with 102 detectors), 57 result(s) found
+INFO:Detectors:
+Detector: naming-convention
+Parameter MockArbitrator.configureRuleCallback(uint256,uint256,bool)._disputeID (contracts/MockArbitrator.sol#43) is not in mixedCase
+Parameter MockArbitrator.configureRuleCallback(uint256,uint256,bool)._ruling (contracts/MockArbitrator.sol#43) is not in mixedCase
+Parameter MockArbitrator.configureRuleCallback(uint256,uint256,bool)._enabled (contracts/MockArbitrator.sol#43) is not in mixedCase
+Parameter MockArbitrator.repeatRule(uint256)._disputeID (contracts/MockArbitrator.sol#99) is not in mixedCase
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#conformance-to-solidity-naming-conventions
+INFO:Slither:. analyzed (9 contracts with 102 detectors), 65 result(s) found
