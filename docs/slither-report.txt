@@ -1,0 +1,160 @@
+'npx hardhat clean' running (wd: /home/reihankhadafi/Codingan/escrow/blockchain)
+'npx hardhat clean --global' running (wd: /home/reihankhadafi/Codingan/escrow/blockchain)
+Problem executing hardhat: WARNING: You are currently using Node.js v20.20.2, which is not supported by Hardhat. This can lead to unexpected behavior. See https://v2.hardhat.org/nodejs-versions
+◇ injected env (0) from .env
+◇ injected env (0) from .env
+
+'npx hardhat compile --force' running (wd: /home/reihankhadafi/Codingan/escrow/blockchain)
+INFO:Detectors:
+Detector: reentrancy-eth
+Reentrancy in MilestoneEscrow.fundDisputeDefense(uint256,uint256) (contracts/MilestoneEscrow.sol#327-360):
+	External calls:
+	- disputeId = p.arbitrator.createDispute{value: fee}(NUM_RULING_CHOICES,p.extraData) (contracts/MilestoneEscrow.sol#348-351)
+	State variables written after the call(s):
+	- m.disputeId = disputeId (contracts/MilestoneEscrow.sol#352)
+	MilestoneEscrow.milestones (contracts/MilestoneEscrow.sol#72) can be used in cross function reentrancies:
+	- MilestoneEscrow.createProject(address,IArbitrator,bytes,MilestoneEscrow.MilestoneInput[]) (contracts/MilestoneEscrow.sol#134-178)
+	- MilestoneEscrow.fundMilestone(uint256,uint256) (contracts/MilestoneEscrow.sol#183-194)
+	- MilestoneEscrow.milestones (contracts/MilestoneEscrow.sol#72)
+	- MilestoneEscrow.raiseDispute(uint256,uint256) (contracts/MilestoneEscrow.sol#277-294)
+	- MilestoneEscrow.submitDisputeEvidence(uint256,uint256,string) (contracts/MilestoneEscrow.sol#299-325)
+	- MilestoneEscrow.submitWork(uint256,uint256,string) (contracts/MilestoneEscrow.sol#219-238)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#reentrancy-vulnerabilities-1
+INFO:Detectors:
+Detector: reentrancy-benign
+Reentrancy in MilestoneEscrow.fundDisputeDefense(uint256,uint256) (contracts/MilestoneEscrow.sol#327-360):
+	External calls:
+	- disputeId = p.arbitrator.createDispute{value: fee}(NUM_RULING_CHOICES,p.extraData) (contracts/MilestoneEscrow.sol#348-351)
+	State variables written after the call(s):
+	- disputeToMilestone[address(p.arbitrator)][disputeId] = DisputeRef({projectId:_projectId,milestoneId:_milestoneId,exists:true}) (contracts/MilestoneEscrow.sol#353-357)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#reentrancy-vulnerabilities-3
+INFO:Detectors:
+Detector: timestamp
+MilestoneEscrow.createProject(address,IArbitrator,bytes,MilestoneEscrow.MilestoneInput[]) (contracts/MilestoneEscrow.sol#134-178) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(input.deadline > block.timestamp,Deadline must be in future) (contracts/MilestoneEscrow.sol#160)
+MilestoneEscrow.fundMilestone(uint256,uint256) (contracts/MilestoneEscrow.sol#183-194) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(m.status == MilestoneStatus.Created,Milestone not in Created state) (contracts/MilestoneEscrow.sol#189)
+	- require(bool,string)(msg.value == m.amount,Incorrect funding amount) (contracts/MilestoneEscrow.sol#190)
+MilestoneEscrow.reclaimExpiredMilestone(uint256,uint256) (contracts/MilestoneEscrow.sol#199-214) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(m.status == MilestoneStatus.Funded,Milestone not in Funded state) (contracts/MilestoneEscrow.sol#208)
+	- require(bool,string)(block.timestamp > m.deadline,Deadline not yet passed) (contracts/MilestoneEscrow.sol#209)
+MilestoneEscrow.submitWork(uint256,uint256,string) (contracts/MilestoneEscrow.sol#219-238) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(m.status == MilestoneStatus.Funded,Milestone not in Funded state) (contracts/MilestoneEscrow.sol#229)
+	- require(bool,string)(block.timestamp <= m.deadline,Submission deadline passed) (contracts/MilestoneEscrow.sol#230)
+MilestoneEscrow.approveMilestone(uint256,uint256) (contracts/MilestoneEscrow.sol#243-254) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(m.status == MilestoneStatus.Submitted,Milestone not in Submitted state) (contracts/MilestoneEscrow.sol#249)
+MilestoneEscrow.claimAfterTimeout(uint256,uint256) (contracts/MilestoneEscrow.sol#260-272) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(m.status == MilestoneStatus.Submitted,Cannot auto-release unless Submitted) (contracts/MilestoneEscrow.sol#266)
+	- require(bool,string)(block.timestamp > m.submittedAt + m.reviewTimeout,Review timeout not reached) (contracts/MilestoneEscrow.sol#267)
+MilestoneEscrow.raiseDispute(uint256,uint256) (contracts/MilestoneEscrow.sol#277-294) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(m.status == MilestoneStatus.Submitted,Milestone not in Submitted state) (contracts/MilestoneEscrow.sol#283)
+	- require(bool,string)(block.timestamp <= m.submittedAt + m.reviewTimeout,Review timeout already passed) (contracts/MilestoneEscrow.sol#284)
+MilestoneEscrow.submitDisputeEvidence(uint256,uint256,string) (contracts/MilestoneEscrow.sol#299-325) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(m.status == MilestoneStatus.Disputed,Milestone not Disputed) (contracts/MilestoneEscrow.sol#310)
+MilestoneEscrow.fundDisputeDefense(uint256,uint256) (contracts/MilestoneEscrow.sol#327-360) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(m.status == MilestoneStatus.Disputed,Milestone not Disputed) (contracts/MilestoneEscrow.sol#337)
+	- require(bool,string)(! m.disputeCreated,Dispute already sent to arbitrator) (contracts/MilestoneEscrow.sol#338)
+	- require(bool,string)(block.timestamp <= m.defenseDeadline,Defense deadline passed) (contracts/MilestoneEscrow.sol#339)
+MilestoneEscrow.claimDisputeDefault(uint256,uint256) (contracts/MilestoneEscrow.sol#365-380) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(m.status == MilestoneStatus.Disputed,Milestone not Disputed) (contracts/MilestoneEscrow.sol#371)
+	- require(bool,string)(! m.disputeCreated,Dispute already active at arbitrator) (contracts/MilestoneEscrow.sol#372)
+	- require(bool,string)(block.timestamp > m.defenseDeadline,Defense deadline not passed) (contracts/MilestoneEscrow.sol#373)
+MilestoneEscrow.rule(uint256,uint256) (contracts/MilestoneEscrow.sol#386-432) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(m.status == MilestoneStatus.Disputed && m.disputeCreated,Not active dispute) (contracts/MilestoneEscrow.sol#394)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#block-timestamp
+INFO:Detectors:
+Detector: assembly
+StorageSlot.getAddressSlot(bytes32) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#66-70) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#67-69)
+StorageSlot.getBooleanSlot(bytes32) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#75-79) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#76-78)
+StorageSlot.getBytes32Slot(bytes32) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#84-88) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#85-87)
+StorageSlot.getUint256Slot(bytes32) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#93-97) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#94-96)
+StorageSlot.getInt256Slot(bytes32) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#102-106) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#103-105)
+StorageSlot.getStringSlot(bytes32) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#111-115) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#112-114)
+StorageSlot.getStringSlot(string) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#120-124) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#121-123)
+StorageSlot.getBytesSlot(bytes32) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#129-133) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#130-132)
+StorageSlot.getBytesSlot(bytes) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#138-142) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#139-141)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#assembly-usage
+INFO:Detectors:
+Detector: pragma
+2 different versions of Solidity are used:
+	- Version constraint ^0.8.20 is used by:
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/ReentrancyGuard.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#5)
+	- Version constraint ^0.8.24 is used by:
+		-^0.8.24 (contracts/MilestoneEscrow.sol#2)
+		-^0.8.24 (contracts/MockArbitrator.sol#2)
+		-^0.8.24 (contracts/interfaces/IArbitrable.sol#2)
+		-^0.8.24 (contracts/interfaces/IArbitrator.sol#2)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#different-pragma-directives-are-used
+INFO:Detectors:
+Detector: solc-version
+Version constraint ^0.8.20 contains known severe issues (https://solidity.readthedocs.io/en/latest/bugs.html)
+	- VerbatimInvalidDeduplication
+	- FullInlinerNonExpressionSplitArgumentEvaluationOrder
+	- MissingSideEffectsOnSelectorAccess.
+It is used by:
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/ReentrancyGuard.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#5)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#incorrect-versions-of-solidity
+INFO:Detectors:
+Detector: low-level-calls
+Low level call in MilestoneEscrow._safeTransfer(address,uint256) (contracts/MilestoneEscrow.sol#434-437):
+	- (ok,None) = _to.call{value: _value}() (contracts/MilestoneEscrow.sol#435)
+Low level call in MockArbitrator.withdrawFees() (contracts/MockArbitrator.sol#111-116):
+	- (ok,None) = owner.call{value: balance}() (contracts/MockArbitrator.sol#114)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+INFO:Detectors:
+Detector: naming-convention
+Parameter MilestoneEscrow.createProject(address,IArbitrator,bytes,MilestoneEscrow.MilestoneInput[])._freelancer (contracts/MilestoneEscrow.sol#135) is not in mixedCase
+Parameter MilestoneEscrow.createProject(address,IArbitrator,bytes,MilestoneEscrow.MilestoneInput[])._arbitrator (contracts/MilestoneEscrow.sol#136) is not in mixedCase
+Parameter MilestoneEscrow.createProject(address,IArbitrator,bytes,MilestoneEscrow.MilestoneInput[])._extraData (contracts/MilestoneEscrow.sol#137) is not in mixedCase
+Parameter MilestoneEscrow.createProject(address,IArbitrator,bytes,MilestoneEscrow.MilestoneInput[])._milestones (contracts/MilestoneEscrow.sol#138) is not in mixedCase
+Parameter MilestoneEscrow.fundMilestone(uint256,uint256)._projectId (contracts/MilestoneEscrow.sol#183) is not in mixedCase
+Parameter MilestoneEscrow.fundMilestone(uint256,uint256)._milestoneId (contracts/MilestoneEscrow.sol#183) is not in mixedCase
+Parameter MilestoneEscrow.reclaimExpiredMilestone(uint256,uint256)._projectId (contracts/MilestoneEscrow.sol#199) is not in mixedCase
+Parameter MilestoneEscrow.reclaimExpiredMilestone(uint256,uint256)._milestoneId (contracts/MilestoneEscrow.sol#199) is not in mixedCase
+Parameter MilestoneEscrow.submitWork(uint256,uint256,string)._projectId (contracts/MilestoneEscrow.sol#220) is not in mixedCase
+Parameter MilestoneEscrow.submitWork(uint256,uint256,string)._milestoneId (contracts/MilestoneEscrow.sol#221) is not in mixedCase
+Parameter MilestoneEscrow.submitWork(uint256,uint256,string)._previewCid (contracts/MilestoneEscrow.sol#222) is not in mixedCase
+Parameter MilestoneEscrow.approveMilestone(uint256,uint256)._projectId (contracts/MilestoneEscrow.sol#243) is not in mixedCase
+Parameter MilestoneEscrow.approveMilestone(uint256,uint256)._milestoneId (contracts/MilestoneEscrow.sol#243) is not in mixedCase
+Parameter MilestoneEscrow.claimAfterTimeout(uint256,uint256)._projectId (contracts/MilestoneEscrow.sol#260) is not in mixedCase
+Parameter MilestoneEscrow.claimAfterTimeout(uint256,uint256)._milestoneId (contracts/MilestoneEscrow.sol#260) is not in mixedCase
+Parameter MilestoneEscrow.raiseDispute(uint256,uint256)._projectId (contracts/MilestoneEscrow.sol#277) is not in mixedCase
+Parameter MilestoneEscrow.raiseDispute(uint256,uint256)._milestoneId (contracts/MilestoneEscrow.sol#277) is not in mixedCase
+Parameter MilestoneEscrow.submitDisputeEvidence(uint256,uint256,string)._projectId (contracts/MilestoneEscrow.sol#300) is not in mixedCase
+Parameter MilestoneEscrow.submitDisputeEvidence(uint256,uint256,string)._milestoneId (contracts/MilestoneEscrow.sol#301) is not in mixedCase
+Parameter MilestoneEscrow.submitDisputeEvidence(uint256,uint256,string)._evidenceCid (contracts/MilestoneEscrow.sol#302) is not in mixedCase
+Parameter MilestoneEscrow.fundDisputeDefense(uint256,uint256)._projectId (contracts/MilestoneEscrow.sol#327) is not in mixedCase
+Parameter MilestoneEscrow.fundDisputeDefense(uint256,uint256)._milestoneId (contracts/MilestoneEscrow.sol#327) is not in mixedCase
+Parameter MilestoneEscrow.claimDisputeDefault(uint256,uint256)._projectId (contracts/MilestoneEscrow.sol#365) is not in mixedCase
+Parameter MilestoneEscrow.claimDisputeDefault(uint256,uint256)._milestoneId (contracts/MilestoneEscrow.sol#365) is not in mixedCase
+Parameter MilestoneEscrow.rule(uint256,uint256)._disputeID (contracts/MilestoneEscrow.sol#386) is not in mixedCase
+Parameter MilestoneEscrow.rule(uint256,uint256)._ruling (contracts/MilestoneEscrow.sol#386) is not in mixedCase
+Parameter MockArbitrator.createDispute(uint256,bytes)._choices (contracts/MockArbitrator.sol#34) is not in mixedCase
+Parameter MockArbitrator.giveRuling(uint256,uint256)._disputeID (contracts/MockArbitrator.sol#58) is not in mixedCase
+Parameter MockArbitrator.giveRuling(uint256,uint256)._ruling (contracts/MockArbitrator.sol#58) is not in mixedCase
+Parameter MockArbitrator.disputeStatus(uint256)._disputeID (contracts/MockArbitrator.sol#96) is not in mixedCase
+Parameter MockArbitrator.currentRuling(uint256)._disputeID (contracts/MockArbitrator.sol#106) is not in mixedCase
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#conformance-to-solidity-naming-conventions
+INFO:Slither:. analyzed (6 contracts with 102 detectors), 57 result(s) found
