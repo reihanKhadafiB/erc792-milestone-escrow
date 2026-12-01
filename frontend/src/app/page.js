@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ethers } from "ethers";
 import {
+  assertExpectedChain,
   connectWallet,
   DEFAULT_ARBITRATOR_ADDRESS,
   DEFAULT_ESCROW_ADDRESS,
@@ -136,6 +137,7 @@ export default function HomePage() {
     if (!account) return setErrorMsg("Hubungkan MetaMask terlebih dahulu.");
 
     const provider = new ethers.BrowserProvider(window.ethereum);
+    await assertExpectedChain(provider);
     const signer = await provider.getSigner();
     const escrow = getEscrowContract(escrowAddress, signer);
 
@@ -158,6 +160,7 @@ export default function HomePage() {
     if (typeof window === "undefined" || !window.ethereum) return;
     try {
       const provider = new ethers.BrowserProvider(window.ethereum);
+      await assertExpectedChain(provider);
       const escrow = getEscrowContract(escrowAddress, provider);
       const pid = BigInt(projectIdInput || "0");
       const p = await escrow.projects(pid);
@@ -212,12 +215,14 @@ export default function HomePage() {
 
   async function getSignerEscrow() {
     const provider = new ethers.BrowserProvider(window.ethereum);
+    await assertExpectedChain(provider);
     const signer = await provider.getSigner();
     return getEscrowContract(escrowAddress, signer);
   }
 
   async function getSignerArbitrator() {
     const provider = new ethers.BrowserProvider(window.ethereum);
+    await assertExpectedChain(provider);
     const signer = await provider.getSigner();
     return getArbitratorContract(projectData.arbitrator, signer);
   }
