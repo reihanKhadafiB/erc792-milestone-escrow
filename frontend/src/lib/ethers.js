@@ -26,6 +26,17 @@ export const RULING_LABELS = {
   3: "3 - Bagi Hasil 50:50 (+ Sisa Deposit 50:50)",
 };
 
+export async function assertExpectedChain(provider) {
+  const network = await provider.getNetwork();
+  const chainId = Number(network.chainId);
+  if (chainId !== EXPECTED_CHAIN_ID) {
+    throw new Error(
+      `Jaringan salah. dApp dikonfigurasi untuk chain ID ${EXPECTED_CHAIN_ID}, wallet saat ini ${chainId}.`
+    );
+  }
+  return chainId;
+}
+
 export async function connectWallet() {
   if (typeof window === "undefined" || !window.ethereum) {
     throw new Error("MetaMask tidak terdeteksi. Pastikan ekstensi MetaMask aktif di browser.");
@@ -35,10 +46,7 @@ export async function connectWallet() {
   const signer = await provider.getSigner();
   const address = await signer.getAddress();
   const network = await provider.getNetwork();
-  const chainId = Number(network.chainId);
-  if (chainId !== EXPECTED_CHAIN_ID) {
-    throw new Error(`Jaringan salah. dApp dikonfigurasi untuk chain ID ${EXPECTED_CHAIN_ID}, wallet saat ini ${chainId}.`);
-  }
+  const chainId = await assertExpectedChain(provider);
   return {
     provider,
     signer,
