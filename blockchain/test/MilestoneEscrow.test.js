@@ -86,13 +86,16 @@ describe("MilestoneEscrow & ERC-792 MockArbitrator", function () {
       await escrow.connect(client).fundMilestone(0, 0, { value: M1_AMOUNT });
       await escrow.connect(freelancer).submitWork(0, 0, "bafybeipreview1");
 
-      // Sebelum reviewTimeout habis -> wajib revert
+      // Tepat pada batas reviewTimeout, klaim masih belum boleh dilakukan.
+      const submitted = await escrow.milestones(0, 0);
+      const reviewEndsAt = Number(submitted.submittedAt + submitted.reviewTimeout);
+      await time.setNextBlockTimestamp(reviewEndsAt);
       await expect(escrow.connect(freelancer).claimAfterTimeout(0, 0)).to.be.revertedWith(
         "Review timeout not reached"
       );
 
-      // Majukan waktu melewati reviewTimeout
-      await time.increase(REVIEW_TIMEOUT + 1);
+      // Satu detik setelah batas, klaim diperbolehkan.
+      await time.increase(1);
 
       await expect(escrow.connect(freelancer).claimAfterTimeout(0, 0))
         .to.changeEtherBalances([escrow, freelancer], [-M1_AMOUNT, M1_AMOUNT]);
@@ -291,6 +294,65 @@ describe("MilestoneEscrow & ERC-792 MockArbitrator", function () {
       expect(m0.status).to.equal(Status.Completed);
       expect(m1.status).to.equal(Status.Disputed);
       expect(m2.status).to.equal(Status.Created);
+    });
+
+
+    it("Menerima dispute tepat pada batas reviewTimeout", async function () {
+      const { escrow, client, freelancer } = await deployFixture();
+      await escrow.connect(client).fundMilestone(0, 0, { value: M1_AMOUNT });
+      await escrow.connect(freelancer).submitWork(0, 0, "bafybeipreview1");
+
+      const submitted = await escrow.milestones(0, 0);
+      await time.setNextBlockTimestamp(Number(submitted.submittedAt + submitted.reviewTimeout));
+      await expect(escrow.connect(client).raiseDispute(0, 0, { value: ARBITRATION_COST }))
+        .to.emit(escrow, "DisputeRaised");
+    });
+
+    it("Menolak dispute setelah milestone selesai", async function () {
+      const { escrow, client, freelancer } = await deployFixture();
+      await escrow.connect(client).fundMilestone(0, 0, { value: M1_AMOUNT });
+      await escrow.connect(freelancer).submitWork(0, 0, "bafybeipreview1");
+      await escrow.connect(client).approveMilestone(0, 0);
+
+      await expect(
+        escrow.connect(client).raiseDispute(0, 0, { value: ARBITRATION_COST })
+      ).to.be.revertedWith("Milestone not in Submitted state");
+    });
+
+    it("Menahan callback arbitrator reentrant agar dispute lama tidak dapat diselesaikan di tengah fundDisputeDefense", async function () {
+      const { arbitrator, escrow, arbitratorOwner, client, freelancer } = await deployFixture();
+
+      await escrow.connect(client).fundMilestone(0, 0, { value: M1_AMOUNT });
+      await escrow.connect(freelancer).submitWork(0, 0, "bafybeipreview1");
+      await escrow.connect(client).raiseDispute(0, 0, { value: ARBITRATION_COST });
+      await escrow.connect(freelancer).fundDisputeDefense(0, 0, { value: ARBITRATION_COST });
+
+      await escrow.connect(client).fundMilestone(0, 1, { value: M2_AMOUNT });
+      await escrow.connect(freelancer).submitWork(0, 1, "bafybeipreview2");
+      await escrow.connect(client).raiseDispute(0, 1, { value: ARBITRATION_COST });
+      await arbitrator.connect(arbitratorOwner).configureRuleCallback(0, 1, true);
+
+      await expect(
+        escrow.connect(freelancer).fundDisputeDefense(0, 1, { value: ARBITRATION_COST })
+      ).to.emit(arbitrator, "RuleCallbackAttempted").withArgs(0, false);
+
+      expect(await arbitrator.callbackSucceeded()).to.equal(false);
+      expect((await escrow.milestones(0, 0)).status).to.equal(Status.Disputed);
+      expect((await escrow.milestones(0, 1)).status).to.equal(Status.Disputed);
+    });
+
+    it("Menolak callback rule kedua untuk dispute yang sudah diselesaikan", async function () {
+      const { arbitrator, escrow, arbitratorOwner, client, freelancer } = await deployFixture();
+      await escrow.connect(client).fundMilestone(0, 0, { value: M1_AMOUNT });
+      await escrow.connect(freelancer).submitWork(0, 0, "bafybeipreview1");
+      await escrow.connect(client).raiseDispute(0, 0, { value: ARBITRATION_COST });
+      await escrow.connect(freelancer).fundDisputeDefense(0, 0, { value: ARBITRATION_COST });
+
+      const m = await escrow.milestones(0, 0);
+      await arbitrator.connect(arbitratorOwner).giveRuling(m.disputeId, 1);
+      await expect(arbitrator.connect(arbitratorOwner).repeatRule(m.disputeId))
+        .to.be.revertedWith("Not active dispute");
+      expect((await escrow.milestones(0, 0)).status).to.equal(Status.Resolved);
     });
   });
 });
