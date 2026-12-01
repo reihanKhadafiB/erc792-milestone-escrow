@@ -21,6 +21,15 @@ contract MockArbitrator is IArbitrator {
 
     Dispute[] public disputes;
 
+    // Test-only callback hook to emulate a malicious/reentrant arbitrator.
+    bool public callbackEnabled;
+    uint256 public callbackDisputeId;
+    uint256 public callbackRuling;
+    bool public callbackSucceeded;
+
+    event RuleCallbackAttempted(uint256 indexed disputeID, bool succeeded);
+    event RuleCallbackConfigured(uint256 indexed disputeID, uint256 ruling, bool enabled);
+
     modifier onlyOwner() {
         require(msg.sender == owner, "Only arbitrator owner");
         _;
@@ -29,6 +38,17 @@ contract MockArbitrator is IArbitrator {
     constructor(uint256 _fixedArbitrationCost) {
         owner = msg.sender;
         fixedArbitrationCost = _fixedArbitrationCost;
+    }
+
+    function configureRuleCallback(uint256 _disputeID, uint256 _ruling, bool _enabled)
+        external
+        onlyOwner
+    {
+        callbackDisputeId = _disputeID;
+        callbackRuling = _ruling;
+        callbackEnabled = _enabled;
+        callbackSucceeded = false;
+        emit RuleCallbackConfigured(_disputeID, _ruling, _enabled);
     }
 
     function createDispute(uint256 _choices, bytes calldata /* _extraData */)
@@ -48,6 +68,14 @@ contract MockArbitrator is IArbitrator {
         );
         disputeID = disputes.length - 1;
         emit DisputeCreation(disputeID, IArbitrable(msg.sender));
+
+        if (callbackEnabled) {
+            (bool succeeded, ) = msg.sender.call(
+                abi.encodeCall(IArbitrable.rule, (callbackDisputeId, callbackRuling))
+            );
+            callbackSucceeded = succeeded;
+            emit RuleCallbackAttempted(callbackDisputeId, succeeded);
+        }
     }
 
     /**
@@ -65,6 +93,13 @@ contract MockArbitrator is IArbitrator {
         d.status = DisputeStatus.Solved;
 
         d.arbitrable.rule(_disputeID, _ruling);
+    }
+
+    /// @notice Test-only duplicate callback to confirm resolved disputes cannot pay twice.
+    function repeatRule(uint256 _disputeID) external onlyOwner {
+        require(_disputeID < disputes.length, "Dispute does not exist");
+        Dispute storage d = disputes[_disputeID];
+        d.arbitrable.rule(_disputeID, d.ruling);
     }
 
     function arbitrationCost(bytes calldata /* _extraData */)
