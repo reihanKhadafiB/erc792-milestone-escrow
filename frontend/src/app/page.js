@@ -42,6 +42,93 @@ export default function HomePage() {
   const [previewCids, setPreviewCids] = useState({});
   const [evidenceCids, setEvidenceCids] = useState({});
   const [rulingChoices, setRulingChoices] = useState({});
+  const [activeFlow, setActiveFlow] = useState("client");
+  const [demoPlaying, setDemoPlaying] = useState(true);
+
+  const flowModes = {
+    client: {
+      label: "Client", title: "Kunci dana", sub: "Dana masuk ke escrow sebelum pekerjaan dimulai.", amount: "0.03", accent: "Dana aman", stage: 1,
+    },
+    freelancer: {
+      label: "Freelancer", title: "Kirim hasil", sub: "Preview kerja tercatat dan siap untuk ditinjau client.", amount: "0.03", accent: "Hasil terkirim", stage: 2,
+    },
+    arbitrator: {
+      label: "Arbitrator", title: "Putus sengketa", sub: "Bukti kedua pihak tersedia untuk putusan yang dapat diverifikasi.", amount: "0.03", accent: "Bukti tercatat", stage: 3,
+    },
+  };
+  const activeFlowData = flowModes[activeFlow];
+
+  useEffect(() => {
+    if (!demoPlaying) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setDemoPlaying(false);
+      return;
+    }
+    const sequence = ["client", "freelancer", "arbitrator"];
+    const timer = window.setInterval(() => {
+      setActiveFlow((current) => {
+        const currentIndex = sequence.indexOf(current);
+        return sequence[(currentIndex + 1) % sequence.length];
+      });
+    }, 2400);
+    return () => window.clearInterval(timer);
+  }, [demoPlaying]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const selector = [
+      ".hero-copy", ".hero-art", ".feature-heading", ".feature-card",
+      ".process-intro", ".process-steps li", ".workspace-intro", ".overview-card",
+      ".contract-settings", "#create-project .section-heading", "#create-project form",
+      "#project-manager .section-heading", "#project-manager > .flex:first-child > .flex",
+      "#project-manager > .space-y-4", ".site-footer",
+    ].join(",");
+    const targets = [...document.querySelectorAll(selector)];
+    if (!targets.length) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion) return;
+
+    targets.forEach((element) => {
+      const siblingIndex = [...element.parentElement.children].indexOf(element);
+      const motion = element.matches(".hero-art,.feature-card,.overview-card,.process-steps li") ? "lift" : "rise";
+      element.dataset.motionReveal = motion;
+      element.style.setProperty("--reveal-delay", `${Math.min(siblingIndex, 4) * 90}ms`);
+    });
+    root.classList.add("motion-ready");
+
+    const reveal = (entries, observer) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-in-view");
+        observer.unobserve(entry.target);
+      });
+    };
+    if (!("IntersectionObserver" in window)) {
+      targets.forEach((element) => element.classList.add("is-in-view"));
+      return () => root.classList.remove("motion-ready");
+    }
+    const observer = new IntersectionObserver(reveal, { threshold: 0.12, rootMargin: "0px 0px -7% 0px" });
+    targets.forEach((element) => observer.observe(element));
+    return () => {
+      observer.disconnect();
+      root.classList.remove("motion-ready");
+    };
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const updateProgress = () => {
+      const scrollable = root.scrollHeight - window.innerHeight;
+      root.style.setProperty("--page-progress", scrollable > 0 ? String(window.scrollY / scrollable) : "0");
+    };
+    updateProgress();
+    window.addEventListener("scroll", updateProgress, { passive: true });
+    window.addEventListener("resize", updateProgress);
+    return () => {
+      window.removeEventListener("scroll", updateProgress);
+      window.removeEventListener("resize", updateProgress);
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.ethereum) return;
@@ -232,42 +319,134 @@ export default function HomePage() {
     account && projectData && account.toLowerCase() === projectData.freelancer.toLowerCase();
 
   return (
-    <main className="max-w-5xl mx-auto px-4 py-8 space-y-6">
+    <div className="app-shell">
+      <main id="top" className="app-main">
       {/* Header */}
-      <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-white">
-            MilestoneEscrow <span className="text-indigo-400">ERC-792</span> dApp
-          </h1>
-          <p className="text-sm text-slate-400">
-            Escrow Jasa Digital Berbasis Milestone, Auto-Release Timelock, IPFS Lokal &amp; Arbitrase ERC-792
-          </p>
-        </div>
+      <header className="topbar">
+        <a className="brand-lockup" href="#top" aria-label="Milestone home"><span className="brand-mark">M</span><span><strong>milestone</strong></span></a>
+        <nav className="top-nav" aria-label="Navigasi utama"><a href="#how-it-works">Cara kerja</a><a href="#create-project">Buat proyek</a><a href="#project-manager">Proyek saya</a></nav>
         <button
           onClick={handleConnect}
-          className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white transition cursor-pointer"
+          className="wallet-button"
         >
-          {account ? `${account.slice(0, 6)}...${account.slice(-4)} (Chain ${chainId})` : "Hubungkan MetaMask"}
+          {account ? <><span className="wallet-indicator">●</span><strong>{account.slice(0, 6)}...{account.slice(-4)}</strong><span className="network-pill">{chainId === 11155111 ? "Sepolia" : `Chain ${chainId}`}</span></> : "Hubungkan wallet"}
         </button>
       </header>
 
+      <section id="how-it-works" className="welcome-banner">
+        <div className="hero-copy"><span className="banner-kicker"><i /> PEMBAYARAN DIGITAL, TERLINDUNGI</span><h1>Kerja bareng.<br /><em>Bayar dengan<br />pasti.</em></h1><p>Sepakati hasilnya, amankan dana di escrow, dan lepaskan pembayaran setiap milestone saat pekerjaan selesai.</p><a className="hero-link" href="#create-project">Mulai buat proyek <span>↗</span></a><div className="trust-row"><span><b>⌁</b> Kontrak pintar</span><span><b>◇</b> Berkas di IPFS</span><span><b>◌</b> Arbitrase ERC-792</span></div></div>
+        <div className="hero-art" aria-label="Simulasi tahapan escrow">
+          <div className="flow-switcher">
+            <div role="tablist" aria-label="Pilih peran untuk melihat alur escrow">
+              {Object.entries(flowModes).map(([id, mode]) => (
+                <button key={id} type="button" role="tab" aria-selected={activeFlow === id}
+                  onClick={() => { setActiveFlow(id); setDemoPlaying(false); }}
+                  className={activeFlow === id ? "flow-tab active" : "flow-tab"}>
+                  {mode.label}
+                </button>
+              ))}
+            </div>
+            <button type="button" className="demo-toggle"
+              onClick={() => {
+                if (demoPlaying) { setDemoPlaying(false); return; }
+                setActiveFlow("client");
+                setDemoPlaying(true);
+              }}
+              aria-pressed={demoPlaying}
+              aria-label={demoPlaying ? "Jeda simulasi" : "Putar simulasi tahapan escrow"}>
+              <span aria-hidden="true">{demoPlaying ? "Ⅱ" : "▶"}</span>
+              {demoPlaying ? "Jeda" : "Putar alur"}
+            </button>
+          </div>
+          <div className="art-contract" key={activeFlow} aria-live="polite">
+            <div className="contract-top">
+              <span className="contract-lock">⌑</span>
+              <span><small>TAHAP {String(activeFlowData.stage).padStart(2, "0")} / 03</small><strong>{activeFlowData.title}</strong></span>
+              <b><i /> Aktif</b>
+            </div>
+            <div className="contract-amount">{activeFlowData.amount} <small>ETH</small></div>
+            <div className="contract-line" style={{ "--progress": `${(activeFlowData.stage / 3) * 100}%` }}>
+              <span className={activeFlowData.stage >= 1 ? "filled" : ""} />
+              <span className={activeFlowData.stage >= 2 ? "filled" : ""} />
+              <span className={activeFlowData.stage >= 3 ? "filled" : ""} />
+            </div>
+            <div className="contract-steps">
+              <div className={activeFlowData.stage > 1 ? "step done" : "step current"}>
+                <i>{activeFlowData.stage > 1 ? "✓" : "1"}</i><span><b>Kesepakatan dikunci</b><small>Kriteria disepakati</small></span>
+              </div>
+              <div className={activeFlowData.stage > 2 ? "step done" : activeFlowData.stage === 2 ? "step current" : "step"}>
+                <i>{activeFlowData.stage > 2 ? "✓" : "2"}</i><span><b>Hasil dikirim</b><small>Pratinjau tersimpan di IPFS</small></span>
+              </div>
+              <div className={activeFlowData.stage === 3 ? "step current" : "step"}>
+                <i>3</i><span><b>Tinjau & cairkan</b><small>Atau lanjut ke penyelesaian sengketa</small></span>
+              </div>
+            </div>
+            <div className="contract-caption"><span className="caption-spark">✦</span>
+              <span><b>{activeFlowData.accent}</b>{activeFlowData.sub}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="feature-showcase" aria-labelledby="feature-title">
+        <div className="feature-heading">
+          <span className="section-kicker">DIBUAT UNTUK KERJA SAMA YANG JELAS</span>
+          <h2 id="feature-title">Setiap tahap punya<br /><em>aturan yang jelas.</em></h2>
+          <p>Sepakati ruang lingkup sebelum mulai. Dana, hasil kerja, dan persetujuan mengikuti milestone yang sama.</p>
+        </div>
+        <div className="feature-cards">
+          <article className="feature-card feature-card-lime">
+            <span className="feature-number">01 / PEMBAYARAN</span><span className="feature-icon" aria-hidden="true">↗</span>
+            <h3>Dana per tahap</h3><p>Client mendanai milestone satu per satu. Dana cair setelah persetujuan atau melewati masa review, sesuai aturan kontrak.</p>
+          </article>
+          <article className="feature-card feature-card-blue">
+            <span className="feature-number">02 / PROGRES</span><span className="feature-icon" aria-hidden="true">◷</span>
+            <h3>Progres tercatat</h3><p>Kriteria, tenggat, dan CID hasil membentuk jejak kerja yang dapat diperiksa kedua pihak.</p>
+          </article>
+          <article className="feature-card feature-card-peach">
+            <span className="feature-number">03 / SENGKETA</span><span className="feature-icon" aria-hidden="true">◇</span>
+            <h3>Ada jalur sengketa</h3><p>Bukti dapat diajukan saat terjadi perselisihan, lalu arbitrator memberi putusan onchain.</p>
+          </article>
+        </div>
+      </section>
+
+      <section className="process-band" aria-labelledby="process-title">
+        <div className="process-intro"><span className="section-kicker">DARI BRIEF SAMPAI SELESAI</span><h2 id="process-title">Empat langkah.<br />Satu alur yang transparan.</h2></div>
+        <ol className="process-steps">
+          <li><span>01</span><strong>Sepakati brief</strong><small>Kriteria dan tenggat</small></li>
+          <li><span>02</span><strong>Kunci dana</strong><small>Per milestone</small></li>
+          <li><span>03</span><strong>Kirim hasil</strong><small>Preview tercatat</small></li>
+          <li><span>04</span><strong>Setujui atau auto-release</strong><small>Sengketa tetap tersedia</small></li>
+        </ol>
+      </section>
+
+      <section className="workspace-experience" aria-label="Area kerja escrow">
+      <section className="workspace-intro" aria-labelledby="workspace-title">
+        <div><span className="section-kicker">RUANG KERJA</span><h2 id="workspace-title">Mulai atau lanjutkan proyek.</h2><p>Hubungkan wallet untuk membuat escrow atau memuat proyek yang sudah berjalan.</p></div>
+        <a href="#create-project" className="workspace-cta">Buat escrow <span aria-hidden="true">↗</span></a>
+      </section>
+
+      <div className="overview-grid">
+        <article className="overview-card"><span className="overview-icon violet">◈</span><div><small>STATUS KONEKSI</small><strong>{account ? "Wallet terhubung" : "Belum terhubung"}</strong><em>{chainId === 11155111 ? "Sepolia Testnet" : "Hubungkan ke Sepolia"}</em></div></article>
+        <article className="overview-card"><span className="overview-icon green">▤</span><div><small>PROYEK AKTIF</small><strong>{projectData ? `Proyek #${projectData.id}` : "Belum dipilih"}</strong><em>{projectData ? `${projectData.milestoneCount} milestone` : "Muat proyek untuk melihat detail"}</em></div></article>
+        <article className="overview-card"><span className="overview-icon blue">◷</span><div><small>TAHAP PEKERJAAN</small><strong>{milestonesData.length ? `${milestonesData.filter((item) => [0, 1, 2, 5].includes(item.status)).length} berjalan` : "Siap dimulai"}</strong><em>{milestonesData.length ? `${milestonesData.length} milestone tercatat` : "Buat atau muat proyek"}</em></div></article>
+      </div>
+
       {/* Alerts */}
       {statusMsg && (
-        <div className="p-3 rounded-lg bg-emerald-950/70 border border-emerald-700 text-emerald-200 text-sm break-all">
+        <div className="feedback-banner success p-3 rounded-lg text-sm break-all" role="status" aria-live="polite">
           {statusMsg}
         </div>
       )}
       {errorMsg && (
-        <div className="p-3 rounded-lg bg-rose-950/70 border border-rose-700 text-rose-200 text-sm break-all">
+        <div className="feedback-banner error p-3 rounded-lg text-sm break-all" role="alert">
           {errorMsg}
         </div>
       )}
 
       {/* Contract Addresses Config */}
-      <section className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
-        <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">
-          Konfigurasi Alamat Kontrak
-        </h2>
+      <details className="contract-settings">
+        <summary><span>⚙</span> Pengaturan jaringan & kontrak <small>Alamat kontrak aktif</small></summary>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs text-slate-400 mb-1">Alamat MilestoneEscrow</label>
@@ -286,11 +465,11 @@ export default function HomePage() {
             />
           </div>
         </div>
-      </section>
+      </details>
 
       {/* Create Project Section */}
-      <section className="p-5 rounded-xl bg-slate-900 border border-slate-800 space-y-4">
-        <h2 className="text-lg font-semibold text-white">1. Buat Proyek Baru (Peran: Client)</h2>
+      <section id="create-project" className="section-card p-5 rounded-xl bg-slate-900 border border-slate-800 space-y-4">
+        <div className="section-heading"><div><span className="step-label">LANGKAH 01 <b>·</b> CLIENT</span><h2>Buat proyek baru</h2><p>Atur mitra kerja, ruang lingkup, dan pembayaran per tahap.</p></div><span className="heading-symbol">＋</span></div>
         <form onSubmit={handleCreateProject} className="space-y-4">
           <div>
             <label className="block text-xs text-slate-400 mb-1">Alamat Wallet Freelancer</label>
@@ -305,7 +484,7 @@ export default function HomePage() {
 
           <div className="space-y-3">
             {newMilestones.map((m, idx) => (
-              <div key={idx} className="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-2">
+              <div key={idx} className="milestone-editor space-y-2">
                 <div className="flex justify-between items-center">
                   <span className="text-xs font-semibold text-indigo-400">Milestone #{idx}</span>
                   {newMilestones.length > 1 && (
@@ -411,13 +590,14 @@ export default function HomePage() {
               Buat &amp; Kunci Proyek
             </button>
           </div>
+          <p className="form-hint"><span>i</span> Setelah proyek dibuat, muat ID proyek pada bagian Kelola Proyek. Client kemudian mendanai tiap milestone melalui tombol <strong>Fund Milestone</strong>.</p>
         </form>
       </section>
 
       {/* Project Inspector & Actions */}
-      <section className="p-5 rounded-xl bg-slate-900 border border-slate-800 space-y-4">
+      <section id="project-manager" className="section-card p-5 rounded-xl bg-slate-900 border border-slate-800 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-white">2. Kelola &amp; Uji Proyek (Semua Peran)</h2>
+          <div className="section-heading"><div><span className="step-label">LANGKAH 02 <b>·</b> CLIENT / FREELANCER</span><h2>Kelola proyek</h2><p>Masukkan ID proyek untuk melihat progres dan tindakan berikutnya.</p></div></div>
           <div className="flex items-center gap-2">
             <input
               type="number"
@@ -456,7 +636,7 @@ export default function HomePage() {
 
             <div className="space-y-3">
               {milestonesData.map((m) => (
-                <div key={m.id} className="p-4 rounded-lg bg-slate-950 border border-slate-800 space-y-3">
+                <div key={m.id} className="milestone-card p-4 rounded-lg bg-slate-950 border border-slate-800 space-y-3">
                   <div className="flex flex-wrap justify-between items-center gap-2">
                     <div className="font-semibold text-white">
                       Milestone #{m.id} — {ethers.formatEther(m.amount)} ETH
@@ -717,6 +897,13 @@ export default function HomePage() {
           </div>
         )}
       </section>
-    </main>
+      </section>
+      <footer className="site-footer">
+        <a className="brand-lockup" href="#top" aria-label="Kembali ke atas"><span className="brand-mark">M</span><span><strong>milestone</strong></span></a>
+        <p>Escrow milestone untuk kerja digital yang lebih terstruktur.</p>
+        <a href="#top">Kembali ke atas ↑</a>
+      </footer>
+      </main>
+    </div>
   );
 }
