@@ -1,8 +1,8 @@
 {
-  "network": "localhost",
-  "arbitratorOwner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "network": "sepolia",
+  "arbitratorOwner": "0x00E71AF58453602F8E987776615BA51465c94a4E",
   "arbitrationCostEth": "0.001",
-  "MockArbitrator": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
-  "MilestoneEscrow": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
-  "deployedAt": "2026-12-01T13:50:32.881Z"
+  "MockArbitrator": "0x0d546Bd973aC68140FBC818F5d22191d4B13552c",
+  "MilestoneEscrow": "0xF7922f23bCcf337b241ce72172D63825Ca3EA0DA",
+  "deployedAt": "2026-12-01T16:58:38.009Z"
 }
