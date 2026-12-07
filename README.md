@@ -1,80 +1,82 @@
 # Milestone Escrow
 
-**Escrow jasa digital berbasis blockchain, dengan pembayaran yang dikunci per milestone.** Client dan freelancer menyepakati kriteria kerja, dana disimpan di smart contract, lalu dicairkan saat hasil disetujui atau setelah masa review berakhir. Jika ada sengketa, kontrak meneruskan proses ke antarmuka arbitrase ERC-792.
+**A milestone-based escrow dApp for digital services, built with Solidity and Ethereum.** It gives clients and freelancers a shared workflow for defining deliverables, securing funds in a smart contract, reviewing submitted work, and resolving disputes through an ERC-792 arbitrator interface.
 
-> Proyek tugas akhir / prototipe akademik. Gunakan Sepolia atau jaringan lokal untuk pengembangan. Jangan gunakan dana atau private key bernilai nyata.
+> **Status:** Academic prototype. The included `MockArbitrator` is intended for deterministic testing and demonstrations; it is not a production arbitration service.
 
-## Fitur
+## Why this project?
 
-- Proyek dengan satu atau lebih milestone, nominal, kriteria IPFS, deadline, dan masa review.
-- Dana milestone dikunci di `MilestoneEscrow` sebelum pekerjaan dimulai.
-- Freelancer mengirim preview; client menyetujui atau mengajukan sengketa.
-- Freelancer dapat mengklaim dana setelah review timeout jika client tidak merespons.
-- Sengketa mendukung bukti CID IPFS serta putusan client, freelancer, atau pembagian 50:50.
-- Kontrak `MockArbitrator` untuk menguji alur ERC-792 secara deterministik.
-- dApp Next.js untuk interaksi wallet, pengelolaan proyek, dan upload ke IPFS lokal.
+Direct service transactions can leave either party exposed: clients may pay before work is delivered, while freelancers may finish work and wait indefinitely for approval. Milestone Escrow explores how programmable escrow can define the payment and review process in advance and keep an on-chain record of each state transition.
 
-## Alur kerja
+## Features
 
-```text
-Client membuat proyek dan mengunci kriteria
-        ↓
-Client mendanai milestone
-        ↓
-Freelancer mengirim hasil / preview
-        ↓
-Client menyetujui ─────────────→ Dana cair ke freelancer
-        atau mengajukan sengketa → Arbitrator memberi putusan
-        atau tidak merespons ────→ Freelancer klaim setelah timeout
-```
+- Create projects with one or more milestones, each with an amount, criteria CID, work deadline, and review period.
+- Lock milestone funds in the escrow contract before work begins.
+- Submit work previews and IPFS content identifiers.
+- Release funds when the client approves the submitted work.
+- Allow the freelancer to claim funds after the review period expires, if no dispute was raised.
+- Open disputes, record each party’s evidence CID, and process client, freelancer, or 50/50 rulings.
+- Exercise ERC-792 dispute flows locally with a configurable `MockArbitrator`.
+- Interact with the contracts through a Next.js frontend and MetaMask.
 
-Status dikelola per milestone. Kontrak hanya mencatat CID; konten yang diunggah ke IPFS dapat diakses oleh pihak yang mengetahui CID. Jangan unggah dokumen sensitif.
-
-## Struktur repositori
+## Escrow lifecycle
 
 ```text
-blockchain/   Solidity, Hardhat, skrip deploy, dan pengujian kontrak
-frontend/     Aplikasi Next.js
-docs/         Laporan gas dan hasil analisis statis Slither
+Create project → Fund milestone → Submit work → Review
+                                            ├─ Approve → Release funds
+                                            ├─ No response after timeout → Freelancer claims funds
+                                            └─ Dispute → Evidence → Arbitrator ruling
 ```
 
-## Teknologi
+Each milestone has an independent state. The timeout claim is permissionless to call on-chain, but funds do not move until someone submits that transaction.
 
-- Solidity `0.8.24`, Hardhat, OpenZeppelin Contracts
+## Repository layout
+
+```text
+blockchain/   Solidity contracts, Hardhat configuration, tests, and deployment scripts
+frontend/     Next.js dApp
+docs/         Gas reporter output and Slither analysis report
+```
+
+## Tech stack
+
+- Solidity 0.8.24, Hardhat, OpenZeppelin Contracts
 - Next.js, React, ethers.js v6
-- IPFS Kubo API lokal
-- Ethereum Sepolia untuk deployment uji
+- IPFS Kubo HTTP API for local file uploads
+- Ethereum Sepolia for public testnet deployment
 
-## Persiapan
+## Requirements
 
-Prasyarat: Node.js versi LTS yang didukung Hardhat, npm, MetaMask, dan (opsional untuk unggah berkas) IPFS Kubo.
+- Node.js version supported by Hardhat and npm
+- MetaMask or another EIP-1193 wallet
+- IPFS Kubo, if you want to upload criteria, previews, or evidence from the UI
 
-Pasang dependensi pada setiap aplikasi:
+Install dependencies in both packages:
 
 ```bash
 cd blockchain && npm install
 cd ../frontend && npm install
 ```
 
-### Jalankan kontrak secara lokal
+## Run locally
 
-Terminal pertama:
+Start a local Hardhat node in one terminal:
 
 ```bash
 cd blockchain
 npx hardhat node
 ```
 
-Terminal kedua, deploy ke node lokal:
+In a second terminal, deploy the contracts to that node:
 
 ```bash
 cd blockchain
 npx hardhat run scripts/deploy.js --network localhost
 ```
 
-Skrip menulis alamat kontrak ke `blockchain/deployed-addresses.json`. Untuk jaringan lokal Hardhat, akun dan alamat default frontend berasal dari node lokal.
+The deployment script writes contract addresses to `blockchain/deployed-addresses.json`. For a local demo, the frontend defaults to the standard Hardhat chain ID (`31337`) and local contract addresses.
 
-### Jalankan frontend
+Copy the frontend environment template and start the dApp:
 
 ```bash
 cd frontend
@@ -82,9 +84,9 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Buka `http://localhost:3000`, hubungkan MetaMask ke jaringan yang sesuai dengan `NEXT_PUBLIC_CHAIN_ID`, lalu muat ulang proyek setelah transaksi berhasil. Untuk upload berkas ke IPFS lokal, jalankan Kubo dan aktifkan akses API dari browser (`127.0.0.1:5001`) serta gateway (`127.0.0.1:8080`).
+Open [http://localhost:3000](http://localhost:3000), connect MetaMask to the configured network, and use the app to create or load a project. For file uploads, run Kubo with its HTTP API at `127.0.0.1:5001` and gateway at `127.0.0.1:8080`; configure browser CORS access for the local frontend.
 
-## Pengujian dan pemeriksaan
+## Tests and analysis
 
 ```bash
 cd blockchain
@@ -92,67 +94,72 @@ npm test
 npm run compile
 ```
 
-Tes mencakup alur milestone, timeout, dispute, akses peran, putusan arbitrator, dan callback adversarial. Laporan pengukuran gas dan analisis Slither tersedia di `docs/gas-report.txt` dan `docs/slither-report.txt`. Slither masih mencatat pola reentrancy pada `fundDisputeDefense()` karena ID sengketa baru tersedia setelah panggilan arbitrator; fungsi memakai `nonReentrant` dan skenario callback lintas sengketa diuji. Temuan tersebut tetap perlu ditinjau manual.
+The Hardhat suite covers milestone lifecycle paths, timeout boundaries, dispute handling, authorization, arbitrator rulings, and adversarial callback scenarios. Gas reporter output is stored in `docs/gas-report.txt`; static analysis results are in `docs/slither-report.txt`.
 
-## Deploy ke Sepolia
+Slither reports a reentrancy pattern in `MilestoneEscrow.fundDisputeDefense()` because the dispute ID is returned by the external arbitrator call before it can be stored. The function uses OpenZeppelin’s `nonReentrant` guard, and tests exercise a cross-dispute callback attempt. This finding remains subject to manual review and is not treated as resolved by the tests alone.
 
-1. Siapkan wallet khusus testnet dan Sepolia ETH dari faucet. Sepolia ETH adalah token uji.
-2. Buat file `blockchain/.env` berdasarkan `.env.example`:
+## Deploy to Sepolia
+
+Use a dedicated test wallet and test ETH only. Never use a wallet that holds real assets.
+
+1. Create `blockchain/.env` from `blockchain/.env.example`:
 
    ```env
    SEPOLIA_RPC_URL=https://ethereum-sepolia-rpc.publicnode.com
-   PRIVATE_KEY=0xPRIVATE_KEY_WALLET_TESTNET
+   PRIVATE_KEY=0xYOUR_TEST_WALLET_PRIVATE_KEY
    ```
 
-3. Deploy kontrak:
+2. Install blockchain dependencies if you have not already, then deploy:
 
    ```bash
    cd blockchain
    npm run deploy:sepolia
    ```
 
-4. Salin alamat hasil deploy ke `frontend/.env.local` dan set jaringan:
+3. Copy the resulting addresses into `frontend/.env.local` and set the Sepolia chain ID:
 
    ```env
    NEXT_PUBLIC_CHAIN_ID=11155111
-   NEXT_PUBLIC_ESCROW_ADDRESS=0xALAMAT_MILESTONE_ESCROW
-   NEXT_PUBLIC_ARBITRATOR_ADDRESS=0xALAMAT_MOCK_ARBITRATOR
+   NEXT_PUBLIC_ESCROW_ADDRESS=0xYOUR_MILESTONE_ESCROW_ADDRESS
+   NEXT_PUBLIC_ARBITRATOR_ADDRESS=0xYOUR_MOCK_ARBITRATOR_ADDRESS
    ```
 
-5. Mulai ulang frontend setelah mengubah environment. Pastikan MetaMask dan dApp sama-sama menggunakan Sepolia.
+4. Restart the frontend and connect MetaMask to Sepolia.
 
-Jangan pernah menyimpan `.env`, private key, atau seed phrase dalam Git maupun membagikannya. File `.env` lokal diabaikan oleh Git.
+The deployment script writes the network and deployed addresses to `blockchain/deployed-addresses.json`. The repository currently includes a Sepolia deployment record; verify its addresses and transaction history on a Sepolia block explorer before relying on it.
 
-## Menggunakan dApp
+## Using the dApp
 
-1. Hubungkan wallet Client dan pastikan jaringan benar.
-2. Masukkan alamat publik wallet Freelancer, kriteria pekerjaan, nominal, deadline, dan masa review.
-3. Buat proyek; kemudian masukkan ID proyek untuk membukanya.
-4. Danai milestone sebagai Client. Berpindah ke akun Freelancer untuk mengirim CID preview.
-5. Client dapat menyetujui atau mengajukan sengketa. Dalam sengketa, masing-masing pihak dapat mengunci CID bukti; Freelancer dapat menyetor deposit pembelaan.
-6. Pada lingkungan uji, akun pemilik `MockArbitrator` memilih putusan. Untuk klaim timeout, Freelancer memanggil fungsi klaim setelah batas review lewat.
+1. Connect the client wallet on the configured chain.
+2. Enter the freelancer’s public address, milestone criteria, amount, work deadline, and review period.
+3. Create the project and note its project ID.
+4. Load the project and fund a milestone as the client.
+5. Switch to the freelancer wallet and submit a preview CID.
+6. The client can approve the work or raise a dispute. In a dispute, the parties can submit evidence CIDs; the freelancer can fund the defense step.
+7. In the test setup, the `MockArbitrator` owner submits a ruling. If the client does not respond before the review period ends, the freelancer can call the timeout claim function.
 
-Gunakan alamat wallet publik saja pada kolom aplikasi. Simpan private key hanya untuk proses deploy lokal dan jangan pernah menaruhnya di frontend.
+## Environment variables
 
-## Konfigurasi
-
-| Variabel | Lokasi | Keterangan |
+| Variable | File | Purpose |
 |---|---|---|
-| `SEPOLIA_RPC_URL` | `blockchain/.env` | RPC Ethereum Sepolia |
-| `PRIVATE_KEY` | `blockchain/.env` | Key wallet testnet untuk deploy |
-| `NEXT_PUBLIC_CHAIN_ID` | `frontend/.env.local` | `31337` lokal atau `11155111` Sepolia |
-| `NEXT_PUBLIC_ESCROW_ADDRESS` | `frontend/.env.local` | Alamat kontrak escrow |
-| `NEXT_PUBLIC_ARBITRATOR_ADDRESS` | `frontend/.env.local` | Alamat kontrak arbitrator |
-| `NEXT_PUBLIC_IPFS_API` | `frontend/.env.local` | Endpoint API Kubo lokal |
-| `NEXT_PUBLIC_IPFS_GATEWAY` | `frontend/.env.local` | Gateway IPFS untuk membaca CID |
+| `SEPOLIA_RPC_URL` | `blockchain/.env` | Sepolia JSON-RPC endpoint |
+| `PRIVATE_KEY` | `blockchain/.env` | Dedicated test wallet key used for deployment |
+| `NEXT_PUBLIC_CHAIN_ID` | `frontend/.env.local` | `31337` for local Hardhat or `11155111` for Sepolia |
+| `NEXT_PUBLIC_ESCROW_ADDRESS` | `frontend/.env.local` | Deployed `MilestoneEscrow` address |
+| `NEXT_PUBLIC_ARBITRATOR_ADDRESS` | `frontend/.env.local` | Deployed `MockArbitrator` address |
+| `NEXT_PUBLIC_IPFS_API` | `frontend/.env.local` | Local Kubo API endpoint |
+| `NEXT_PUBLIC_IPFS_GATEWAY` | `frontend/.env.local` | Gateway used to open CIDs |
 
-## Catatan batasan
+Keep private keys and seed phrases out of Git, browser code, screenshots, and chat. Both environment template files contain placeholders and are safe to copy for local setup.
 
-- `MockArbitrator` adalah penengah simulasi untuk pengujian, bukan layanan juri terdesentralisasi produksi.
-- CID memberi verifikasi konten, bukan privasi. Enkripsi file dan manajemen kunci berada di luar cakupan prototipe.
-- Pengguna harus mengirim transaksi klaim timeout; dana tidak berpindah otomatis tanpa pemanggilan fungsi on-chain.
-- Laporan Slither memuat temuan yang membutuhkan tinjauan manual; analisis statis bukan audit keamanan formal.
+## Security and scope
 
-## Lisensi
+- `MockArbitrator` is a test harness, not a decentralized jury service.
+- IPFS content addressing provides integrity, not confidentiality. Anyone with a CID may be able to retrieve the associated content; do not upload sensitive documents.
+- The prototype does not encrypt deliverables or manage decryption keys.
+- The Slither report contains findings that require manual review. The project has not undergone a formal security audit.
+- Sepolia is a public test network. Test ETH has no intended real-world value.
 
-Kode kontrak menyatakan SPDX `MIT`. Tambahkan file lisensi di akar repositori bila ingin menetapkan lisensi yang sama untuk seluruh proyek.
+## License
+
+This project is licensed under the [MIT License](LICENSE). Copyright (c) 2026 Reihan Khadafi B. The Solidity contracts also declare `SPDX-License-Identifier: MIT`.
